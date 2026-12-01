@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<h1>Justin's Index</h1>
+<h1>Justin's VPS Class Homepage</h1>
 <h2>classwork</h2> 
 <ul>
 <li><a href="profile.html">Profile</a></li>
@@ -11,4 +11,21 @@
 <li><a href="project1/project1page.html">project 1: figma menus</a></li>
 <li><a href="websitetreerings">project 2: website as container</a></li>
 </ul>
+
+<a href="#" id="lucky">Feeling Lucky?</a>
+
+<script>
+const pages = [
+  "profile.html",
+  "Responsespage.html",
+  "project1/project1page.html",
+  "websitetreerings"
+];
+
+document.getElementById("lucky").onclick = function () {
+  const random = pages[Math.floor(Math.random() * pages.length)];
+  window.location.href = random;
+  return false;
+};
+</script>
 </html>
