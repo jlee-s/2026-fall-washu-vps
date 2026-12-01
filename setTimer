@@ -5,19 +5,28 @@
 <style>
 
   body {
+        font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Comfortaa, Manjari, "Arial Rounded MT", "Arial Rounded MT Bold", Calibri, source-sans-pro, sans-serif;
     margin: 0;
     height: 100vh;
     display: grid;
     place-items: center;
-    background: #EEE3D9;
+    background: #1b3644;
+  }
+a {
+    text-decoration: none;
+    color: #811B84;
+    font-size: 50px;
+    font-style: bold;
   }
 
 </style>
 </head>
 
+<h1><a href="timer.html">maze timer</a></h1>
 
 
 
+<h1><a href="timer2.html">ball timer</a></h1>
 
 
 
