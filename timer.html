@@ -14,6 +14,10 @@
     min-width: (90vw, 800px);
     max-height: 85vh; 
     height: auto;
+    stroke-width: 50;
+    stroke-linecap: round; 
+    stroke-linejoin: round;
+    
   }
   #time {
     font: 900 22vw ui-rounded;
@@ -26,14 +30,26 @@
 </head>
 <body>
 <div class="lines">
-<svg xmlns="http://www.w3.org/2000/svg" width="764" height="250" viewBox="0 0 764 250" fill="none">
-  <path d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25" 
-        stroke-width="50" 
-        stroke-linecap="round" 
-        stroke-linejoin="round" 
-        stroke="#811B84"/>
-</svg>
+  <svg xmlns="http://www.w3.org/2000/svg" width="764" height="250" viewBox="0 0 764 250" fill="none">
+
+    <path d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25" 
+          stroke="#811B84"/>
+
+    <path d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25" 
+          stroke="#00E5FF"
+          pathLength="100" 
+          stroke-dasharray="100" 
+          stroke-dashoffset="100">
+
+    <animate attributeName="stroke-dashoffset"
+               from="100"
+               to="0"
+               dur="60s"
+               fill="freeze"/>
+    </path>
+  </svg>
 </div>
+
 
 <script>
 </script>

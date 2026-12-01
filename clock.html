@@ -4,12 +4,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   body {
+    font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Comfortaa, Manjari, "Arial Rounded MT", "Arial Rounded MT Bold", Calibri, source-sans-pro, sans-serif;
     margin: 0;
     height: 100vh;
     display: grid;
     place-items: center;
     background: #EEE3D9;
   }
+
+  a {
+    text-decoration: none;  
+  }
+
   #time {
     font: 900 25vw ui-rounded, 'SF Pro Rounded';
     background: linear-gradient(to right, #F1B36C var(--p), #000 var(--p));
@@ -17,23 +23,31 @@
     background-clip: text;
     color: transparent;
   }
+
 </style>
 </head>
+
 <body>
-<div id="time"></div>
+<a href="setTimer"><div id="time"></div></a>
+
 <script>
   const el = document.getElementById("time");
   const RESET = 20; // seconds for the orange to creep back
 
   setInterval(() => { 
+
     const d = new Date();
+
     el.textContent = (d.getHours() % 12 || 12) + (d.getHours() < 12 ? " AM" : " PM"); //24 hr to 12
 
     const s = d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000; //convert min into sec
     const fill = s / 3600 * 100; //calculates how many seconds into a percent of hour
     const back = Math.max(0, 100 * (1 - s / RESET)); // once full reset over 20 seconds by fading back
+
     el.style.setProperty("--p", Math.max(fill, back) + "%"); //makes it so starts growing again after the receed.
+
   }, 50); //everything in brackets runs every 50 ms - makes fill smooth
+
 </script>
 </body>
 </html>

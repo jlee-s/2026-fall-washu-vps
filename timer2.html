@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: grid;
+    place-items: center;
+    background: #F1B36C;
+  }
+  .lines {
+    min-width: (90vw, 800px);
+    max-height: 85vh; 
+    height: auto;
+    stroke-width: 50;
+     fill: none;
+    
+  }
+  #time {
+    font: 900 22vw ui-rounded;
+    background: linear-gradient(to right, #F1B36C var(--p), #000 var(--p));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+</style>
+</head>
+<body>
+<div class="lines">
+<svg width="725" height="50" viewBox="0 0 725 50" xmlns="http://w3.org">
+  <path d="M 25 25 L 700 25" 
+      stroke-linecap: round; 
+        stroke="#811B84"  />
+
+
+  <path d="M 25 25 L 700 25" 
+        stroke="#F1B36C" 
+        pathLength="100" 
+        stroke-dasharray="100" 
+        stroke-dashoffset="100">
+    <animate attributeName="stroke-dashoffset" from="100" to="0" dur="60s" fill="freeze" />
+  </path>
+</svg>
+</div>
+
+
+
+
+
+
+
+<script>
+</script>
+</body>
+</html>
