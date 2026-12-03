@@ -4,12 +4,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timers</title>
 <style>
+  /* ---------- color themes ---------- */
+  :root {
+    --bg: #ebd999;      /* background */
+    --ink: #000;        /* "black" parts: unfilled text, tracks, bar, dropped balls */
+    --accent: #de4500;  /* orange */
+  }
+  body.night {
+    --bg: #0f1c24;      /* deep, dim navy */
+    --ink: #33606b;     /* muted teal */
+    --accent: #a3401a;  /* soft burnt orange */
+  }
+
   * { box-sizing: border-box; }
   body {
     font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Comfortaa, Manjari, "Arial Rounded MT", "Arial Rounded MT Bold", Calibri, source-sans-pro, sans-serif;
     margin: 0;
     height: 100vh;
-    background: #ebd999;
+    background: var(--bg);
+    transition: background 1.2s;
     overflow: hidden;
   }
 
@@ -21,33 +34,33 @@
     transition: opacity .7s;
   }
   .view.active { opacity: 1; pointer-events: auto; }
-  /* slow fade used when a timer finishes and returns to the clock */
   body.slow .view { transition-duration: 2.5s; }
 
   /* ---------- clock ---------- */
   #clock { cursor: pointer; }
   #time {
     font: 900 25vw ui-rounded, 'SF Pro Rounded', sans-serif;
-    background: linear-gradient(to right, #de4500 var(--p, 0%), #000 var(--p, 0%));
+    background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--ink) var(--p, 0%));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     user-select: none;
   }
 
-  /* ---------- menu ---------- */
+  /* ---------- menu screen ---------- */
   #menu { gap: 20px; }
   #menu h1 {
     margin: 0 0 8px;
     font-size: clamp(28px, 6vw, 44px);
     font-weight: 900;
-    color: #000;
+    color: var(--ink);
   }
   .choice {
     width: min(86vw, 460px);
     display: flex; justify-content: space-between; align-items: center;
     padding: 26px 34px;
     border: 0; border-radius: 999px;
+    color: var(--bg);
     font: 900 clamp(24px, 5vw, 34px) ui-rounded, 'SF Pro Rounded', sans-serif;
     cursor: pointer;
     transition: transform .15s;
@@ -55,66 +68,110 @@
   .choice:hover  { transform: scale(1.03); }
   .choice:active { transform: scale(.98); }
   .choice small { font-size: .45em; font-weight: 700; opacity: .75; }
-  #pickMaze { background: #000;    color: #ebd999; }
-  #pickBall { background: #de4500; color: #ebd999; }
+  #pickMaze { background: var(--ink); }
+  #pickBall { background: var(--accent); }
 
   .back {
-    position: fixed; top: 16px; left: 16px;
-    padding: 10px 16px; border: 2px solid currentColor; border-radius: 999px;
-    background: none; color: #000;
+    position: fixed; top: 10px; left: 16px;
+    padding: 8px 16px; border: 2px solid currentColor; border-radius: 999px;
+    background: none; color: var(--ink);
     font: 700 14px ui-rounded, 'SF Pro Rounded', sans-serif; cursor: pointer;
   }
-  .back:hover { color: #de4500; }
+  .back:hover { color: var(--accent); }
 
   /* ---------- maze ---------- */
   #maze svg { width: min(90vw, 800px); height: auto; }
-  #mazeFill { opacity: 0; stroke-dasharray: 100 101; stroke-dashoffset: 100; }
+  #mazeTrack { stroke: var(--ink); }
+  #mazeFill { stroke: var(--accent); opacity: 0; stroke-dasharray: 100 101; stroke-dashoffset: 100; }
   #mazeFill.run { opacity: 1; animation: draw var(--dur, 600s) linear forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
 
   /* ---------- ball ---------- */
   #ball { gap: 5vh; }
   #ball svg { width: min(92vw, 900px); height: auto; }
-  .ball { fill: #de4500; }
+  .ball { fill: var(--accent); }
   .b { cursor: pointer; transition: opacity .3s; }
   .b.gone { opacity: 0; pointer-events: none; }
   .b.dropped { cursor: default; pointer-events: none; }
+  #bar  { stroke: var(--ink); }
+  #head { fill: var(--accent); }
   #head, #bar { transition: opacity .6s; }
   .dropped .x    { animation: rollx .9s cubic-bezier(.3, .3, .6, 1) forwards; }
-  .dropped .ball { fill: #000; animation: fall .9s cubic-bezier(.4, 0, 1, .7) forwards; }
+  .dropped .ball { fill: var(--ink); animation: fall .9s cubic-bezier(.4, 0, 1, .7) forwards; }
   @keyframes rollx { from { transform: translateX(0); } to { transform: translateX(-60px); } }
   @keyframes fall  { from { transform: translateY(0); } to { transform: translateY(var(--dy)); } }
 
   #startBall {
     padding: 14px 44px; border: 0; border-radius: 999px;
-    background: #de4500; color: #ebd999; cursor: pointer;
+    background: var(--accent); color: var(--bg); cursor: pointer;
     font: 900 22px ui-rounded, 'SF Pro Rounded', sans-serif;
     transition: transform .15s;
   }
   #startBall:hover { transform: scale(1.05); }
   #startBall.hide { display: none; }
 
-  /* test button */
-  .test {
-    position: fixed; top: 16px; right: 16px;
-    padding: 10px 16px; border: 2px solid #000; border-radius: 999px;
-    background: none; color: #000; cursor: pointer;
-    font: 700 14px ui-rounded, 'SF Pro Rounded', sans-serif;
+  /* ---------- macOS-style menu (top right) ---------- */
+  #mb {
+    position: fixed; top: 8px; right: 12px; z-index: 10;
+    font: 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  .test:hover { color: #de4500; }
+  #mbBtn {
+    padding: 4px 11px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--ink);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  #mbBtn:hover, #mb.open #mbBtn { background: rgba(128, 128, 128, .25); }
+
+  #mbList {
+    display: none; position: absolute; right: 0; top: 32px; min-width: 240px;
+    padding: 5px; border-radius: 10px;
+    background: rgba(246, 246, 246, .78);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .25), 0 12px 32px rgba(0, 0, 0, .28);
+    color: #1d1d1f;
+  }
+  body.night #mbList {
+    background: rgba(28, 34, 40, .8);
+    box-shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 12px 32px rgba(0, 0, 0, .5);
+    color: #c9ced2;
+  }
+  #mb.open #mbList { display: block; }
+
+  .mi {
+    position: relative; display: flex; justify-content: space-between; align-items: center; gap: 24px;
+    width: 100%; padding: 5px 10px 5px 24px; border: 0; border-radius: 5px;
+    background: none; color: inherit; font: inherit; text-align: left; cursor: default;
+  }
+  .mi:hover:not(:disabled) { background: #0a84ff; color: #fff; }
+  body.night .mi:hover:not(:disabled) { background: #1f5f8f; color: #e6eaed; }
+  .mi:disabled { opacity: .4; }
+  .mi .hint { font-size: 12px; opacity: .55; }
+  .mi:hover:not(:disabled) .hint { opacity: .85; }
+  .mi .check { position: absolute; left: 8px; visibility: hidden; font-size: 12px; }
+  .mi.on .check { visibility: visible; }
+  .sep { height: 1px; margin: 5px 8px; background: rgba(128, 128, 128, .3); }
 </style>
 </head>
 <body>
 
 <audio id="sound" src="timerSound.mp3" preload="auto"></audio>
 
-<!-- CLOCK -->
-<div class="view active" id="clock">
-  <button class="test" id="testClock">▶ Test animation</button>
-  <div id="time"></div>
+<!-- macOS-style menu -->
+<div id="mb">
+  <button id="mbBtn">Test</button>
+  <div id="mbList">
+    <button class="mi" id="miAnim">Test animation <span class="hint" id="miHint">clock</span></button>
+    <div class="sep"></div>
+    <button class="mi" id="miNight"><span class="check">✓</span>Test night mode</button>
+  </div>
 </div>
 
-<!-- MENU -->
+<!-- CLOCK -->
+<div class="view active" id="clock"><div id="time"></div></div>
+
+<!-- SET TIMER -->
 <div class="view" id="menu">
   <button class="back" data-go="clock">← clock</button>
   <h1>set timer</h1>
@@ -125,21 +182,19 @@
 <!-- MAZE TIMER -->
 <div class="view" id="maze">
   <button class="back" data-go="clock">← clock</button>
-  <button class="test" id="testMaze">▶ Test animation</button>
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 764 250" fill="none" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25" stroke="#000"/>
-    <path id="mazeFill" pathLength="100" d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25" stroke="#de4500"/>
+    <path id="mazeTrack" d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25"/>
+    <path id="mazeFill" pathLength="100" d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25"/>
   </svg>
 </div>
 
 <!-- BALL TIMER -->
 <div class="view" id="ball">
   <button class="back" data-go="clock">← clock</button>
-  <button class="test" id="testBall">▶ Test animation</button>
   <svg viewBox="0 0 800 380">
     <g id="balls"></g>
-    <line id="bar" x1="60" y1="170" x2="740" y2="170" stroke="#000" stroke-width="50" stroke-linecap="round"/>
-    <circle id="head" cx="60" cy="170" r="25" fill="#de4500"/>
+    <line id="bar" x1="60" y1="170" x2="740" y2="170" stroke-width="50" stroke-linecap="round"/>
+    <circle id="head" cx="60" cy="170" r="25"/>
   </svg>
   <button id="startBall">Start</button>
 </div>
@@ -150,8 +205,20 @@
 
   const MAZE_MS = 10 * 60 * 1000;     // maze timer: 10 minutes
   const TEST_MS = 10 * 1000;          // test animations: 10 seconds
-  const END_WAIT = 6000;              // how long to wait after a timer ends before fading
-  // (the fade length itself is the 2.5s in `body.slow .view` in the CSS)
+  const END_WAIT = 6000;              // wait after a timer ends before fading
+  const NIGHT_START = 19;             // night mode from 7 PM...
+  const NIGHT_END = 7;                // ...until 7 AM
+
+  // ============ night mode ============
+  let nightForced = false;            // true while "Test night mode" is checked
+
+  function applyTheme() {
+    const h = new Date().getHours();
+    const night = nightForced || h >= NIGHT_START || h < NIGHT_END;
+    document.body.classList.toggle('night', night);
+  }
+  applyTheme();
+  setInterval(applyTheme, 30 * 1000);
 
   // ============ sound ============
   function unlockSound() {
@@ -169,12 +236,15 @@
   }
 
   // ============ navigation ============
-  let cleanup = null;
+  let cleanup = null, current = 'clock';
 
   function show(name, slow = false) {
     if (cleanup) { cleanup(); cleanup = null; }
+    current = name;
     document.body.classList.toggle('slow', slow);
     for (const v of ['clock', 'menu', 'maze', 'ball']) $(v).classList.toggle('active', v === name);
+    $('miAnim').disabled = (name === 'menu');                     // nothing to animate on the picker
+    $('miHint').textContent = name === 'menu' ? '' : name;
   }
   const fadeToClock = () => show('clock', true);
 
@@ -184,9 +254,29 @@
   $('pickMaze').onclick = () => { unlockSound(); show('maze'); runMaze(MAZE_MS); };
   $('pickBall').onclick = () => { show('ball'); prepareBall(); };      // waits for the Start button
   $('startBall').onclick = () => { unlockSound(); runBall(FULL_MS); };
-  $('testMaze').onclick = () => { unlockSound(); runMaze(TEST_MS); };
-  $('testBall').onclick = () => { unlockSound(); runBall(TEST_MS); };
-  $('testClock').onclick = (e) => { e.stopPropagation(); clockTest = performance.now(); };
+
+  // ============ top-right menu ============
+  const mb = $('mb');
+  $('mbBtn').onclick = (e) => { e.stopPropagation(); mb.classList.toggle('open'); };
+  document.addEventListener('click', (e) => { if (!mb.contains(e.target)) mb.classList.remove('open'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') mb.classList.remove('open'); });
+
+  // runs the 10-second test for whichever screen you're on
+  $('miAnim').onclick = () => {
+    mb.classList.remove('open');
+    unlockSound();
+    if (current === 'clock') clockTest = performance.now();
+    else if (current === 'maze') runMaze(TEST_MS);
+    else if (current === 'ball') runBall(TEST_MS);
+  };
+
+  // previews the night colors on any screen
+  $('miNight').onclick = () => {
+    nightForced = !nightForced;
+    $('miNight').classList.toggle('on', nightForced);
+    applyTheme();
+    mb.classList.remove('open');
+  };
 
   // ============ clock ============
   const timeEl = $('time');
@@ -201,9 +291,9 @@
     let pct = null;
     if (clockTest !== null) {
       const t = performance.now() - clockTest;
-      if (t < TEST_MS) pct = t / TEST_MS * 100;                                  // sweep through the hour
-      else if (t < TEST_MS + CLOCK_RECEDE) pct = 100 * (1 - (t - TEST_MS) / CLOCK_RECEDE); // recede
-      else clockTest = null;                                                     // back to real time
+      if (t < TEST_MS) pct = t / TEST_MS * 100;
+      else if (t < TEST_MS + CLOCK_RECEDE) pct = 100 * (1 - (t - TEST_MS) / CLOCK_RECEDE);
+      else clockTest = null;
     }
     if (pct === null) {
       const s = d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
@@ -223,7 +313,7 @@
     path.style.setProperty('--dur', ms + 'ms');
     path.classList.add('run');
 
-    const t1 = setTimeout(playSound, ms);         // sound when the maze finishes
+    const t1 = setTimeout(playSound, ms);
     const t2 = setTimeout(fadeToClock, ms + END_WAIT);
     cleanup = () => { clearTimeout(t1); clearTimeout(t2); };
   }
@@ -275,7 +365,6 @@
     bar.style.opacity = 1;
   }
 
-  // ready state: everything in place, waiting for Start
   function prepareBall() {
     runId++;
     resetBall();
@@ -285,7 +374,7 @@
 
   function runBall(totalMs) {
     if (cleanup) cleanup();
-    if (ran) resetBall();                              // replaying (e.g. the test button)
+    if (ran) resetBall();
     ran = true;
     startBall.classList.add('hide');
     const id = ++runId;
@@ -303,14 +392,13 @@
 
       while (dropped < Math.floor(elapsed / (totalMs / BALLS)) && dropped < BALLS) {
         const b = balls[dropped++];
-        if (b.classList.contains('gone')) continue;    // removed ball: no drop, no chime
+        if (b.classList.contains('gone')) continue;
         b.classList.add('dropped');
         playSound();
       }
 
       if (elapsed < totalMs) requestAnimationFrame(tick);
       else {
-        // fade the head AND the leftover bar cap together, so nothing black shows underneath
         head.style.opacity = 0;
         bar.style.opacity = 0;
         endTimer = setTimeout(fadeToClock, END_WAIT);
@@ -319,6 +407,7 @@
   }
 
   buildBalls();
+  show('clock');
 </script>
 </body>
 </html>
