@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timers</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Comfortaa, Manjari, "Arial Rounded MT", "Arial Rounded MT Bold", Calibri, source-sans-pro, sans-serif;
+    margin: 0;
+    height: 100vh;
+    background: #ebd999;
+    overflow: hidden;
+  }
+
+  /* ---------- views fade into each other ---------- */
+  .view {
+    position: fixed; inset: 0;
+    display: grid; place-items: center; align-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity .7s;
+  }
+  .view.active { opacity: 1; pointer-events: auto; }
+  /* slow fade used when a timer finishes and returns to the clock */
+  body.slow .view { transition-duration: 2.5s; }
+
+  /* ---------- clock ---------- */
+  #clock { cursor: pointer; }
+  #time {
+    font: 900 25vw ui-rounded, 'SF Pro Rounded', sans-serif;
+    background: linear-gradient(to right, #de4500 var(--p, 0%), #000 var(--p, 0%));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    user-select: none;
+  }
+
+  /* ---------- menu ---------- */
+  #menu { gap: 20px; }
+  #menu h1 {
+    margin: 0 0 8px;
+    font-size: clamp(28px, 6vw, 44px);
+    font-weight: 900;
+    color: #000;
+  }
+  .choice {
+    width: min(86vw, 460px);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 26px 34px;
+    border: 0; border-radius: 999px;
+    font: 900 clamp(24px, 5vw, 34px) ui-rounded, 'SF Pro Rounded', sans-serif;
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .choice:hover  { transform: scale(1.03); }
+  .choice:active { transform: scale(.98); }
+  .choice small { font-size: .45em; font-weight: 700; opacity: .75; }
+  #pickMaze { background: #000;    color: #ebd999; }
+  #pickBall { background: #de4500; color: #ebd999; }
+
+  .back {
+    position: fixed; top: 16px; left: 16px;
+    padding: 10px 16px; border: 2px solid currentColor; border-radius: 999px;
+    background: none; color: #000;
+    font: 700 14px ui-rounded, 'SF Pro Rounded', sans-serif; cursor: pointer;
+  }
+  .back:hover { color: #de4500; }
+
+  /* ---------- maze ---------- */
+  #maze svg { width: min(90vw, 800px); height: auto; }
+  #mazeFill { opacity: 0; stroke-dasharray: 100 101; stroke-dashoffset: 100; }
+  #mazeFill.run { opacity: 1; animation: draw var(--dur, 600s) linear forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  /* ---------- ball ---------- */
+  #ball { gap: 5vh; }
+  #ball svg { width: min(92vw, 900px); height: auto; }
+  .ball { fill: #de4500; }
+  .b { cursor: pointer; transition: opacity .3s; }
+  .b.gone { opacity: 0; pointer-events: none; }
+  .b.dropped { cursor: default; pointer-events: none; }
+  #head, #bar { transition: opacity .6s; }
+  .dropped .x    { animation: rollx .9s cubic-bezier(.3, .3, .6, 1) forwards; }
+  .dropped .ball { fill: #000; animation: fall .9s cubic-bezier(.4, 0, 1, .7) forwards; }
+  @keyframes rollx { from { transform: translateX(0); } to { transform: translateX(-60px); } }
+  @keyframes fall  { from { transform: translateY(0); } to { transform: translateY(var(--dy)); } }
+
+  #startBall {
+    padding: 14px 44px; border: 0; border-radius: 999px;
+    background: #de4500; color: #ebd999; cursor: pointer;
+    font: 900 22px ui-rounded, 'SF Pro Rounded', sans-serif;
+    transition: transform .15s;
+  }
+  #startBall:hover { transform: scale(1.05); }
+  #startBall.hide { display: none; }
+
+  /* test button */
+  .test {
+    position: fixed; top: 16px; right: 16px;
+    padding: 10px 16px; border: 2px solid #000; border-radius: 999px;
+    background: none; color: #000; cursor: pointer;
+    font: 700 14px ui-rounded, 'SF Pro Rounded', sans-serif;
+  }
+  .test:hover { color: #de4500; }
+</style>
+</head>
+<body>
+
+<audio id="sound" src="timerSound.mp3" preload="auto"></audio>
+
+<!-- CLOCK -->
+<div class="view active" id="clock">
+  <button class="test" id="testClock">▶ Test animation</button>
+  <div id="time"></div>
+</div>
+
+<!-- MENU -->
+<div class="view" id="menu">
+  <button class="back" data-go="clock">← clock</button>
+  <h1>set timer</h1>
+  <button class="choice" id="pickMaze">maze timer <small>10 min</small></button>
+  <button class="choice" id="pickBall">ball timer <small>2.5 hr</small></button>
+</div>
+
+<!-- MAZE TIMER -->
+<div class="view" id="maze">
+  <button class="back" data-go="clock">← clock</button>
+  <button class="test" id="testMaze">▶ Test animation</button>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 764 250" fill="none" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25" stroke="#000"/>
+    <path id="mazeFill" pathLength="100" d="M25 225V25H144V225H263V25H382V225H501V25H620V225H739V25" stroke="#de4500"/>
+  </svg>
+</div>
+
+<!-- BALL TIMER -->
+<div class="view" id="ball">
+  <button class="back" data-go="clock">← clock</button>
+  <button class="test" id="testBall">▶ Test animation</button>
+  <svg viewBox="0 0 800 380">
+    <g id="balls"></g>
+    <line id="bar" x1="60" y1="170" x2="740" y2="170" stroke="#000" stroke-width="50" stroke-linecap="round"/>
+    <circle id="head" cx="60" cy="170" r="25" fill="#de4500"/>
+  </svg>
+  <button id="startBall">Start</button>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const sound = $('sound');
+
+  const MAZE_MS = 10 * 60 * 1000;     // maze timer: 10 minutes
+  const TEST_MS = 10 * 1000;          // test animations: 10 seconds
+  const END_WAIT = 6000;              // how long to wait after a timer ends before fading
+  // (the fade length itself is the 2.5s in `body.slow .view` in the CSS)
+
+  // ============ sound ============
+  function unlockSound() {
+    sound.muted = true;
+    const p = sound.play();
+    const done = () => { sound.pause(); sound.currentTime = 0; sound.muted = false; };
+    if (p && p.then) p.then(done).catch(() => { sound.muted = false; });
+    else done();
+  }
+
+  function playSound() {
+    sound.muted = false;
+    sound.currentTime = 0;
+    sound.play().catch(err => console.warn('Sound blocked or missing:', err));
+  }
+
+  // ============ navigation ============
+  let cleanup = null;
+
+  function show(name, slow = false) {
+    if (cleanup) { cleanup(); cleanup = null; }
+    document.body.classList.toggle('slow', slow);
+    for (const v of ['clock', 'menu', 'maze', 'ball']) $(v).classList.toggle('active', v === name);
+  }
+  const fadeToClock = () => show('clock', true);
+
+  $('clock').onclick = () => show('menu');
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = (e) => { e.stopPropagation(); show(b.dataset.go); });
+
+  $('pickMaze').onclick = () => { unlockSound(); show('maze'); runMaze(MAZE_MS); };
+  $('pickBall').onclick = () => { show('ball'); prepareBall(); };      // waits for the Start button
+  $('startBall').onclick = () => { unlockSound(); runBall(FULL_MS); };
+  $('testMaze').onclick = () => { unlockSound(); runMaze(TEST_MS); };
+  $('testBall').onclick = () => { unlockSound(); runBall(TEST_MS); };
+  $('testClock').onclick = (e) => { e.stopPropagation(); clockTest = performance.now(); };
+
+  // ============ clock ============
+  const timeEl = $('time');
+  const RESET = 20;            // seconds for the orange to creep back
+  const CLOCK_RECEDE = 1500;   // ms the test animation takes to recede
+  let clockTest = null;        // start time of a running clock test, or null
+
+  setInterval(() => {
+    const d = new Date();
+    timeEl.textContent = (d.getHours() % 12 || 12) + (d.getHours() < 12 ? " AM" : " PM");
+
+    let pct = null;
+    if (clockTest !== null) {
+      const t = performance.now() - clockTest;
+      if (t < TEST_MS) pct = t / TEST_MS * 100;                                  // sweep through the hour
+      else if (t < TEST_MS + CLOCK_RECEDE) pct = 100 * (1 - (t - TEST_MS) / CLOCK_RECEDE); // recede
+      else clockTest = null;                                                     // back to real time
+    }
+    if (pct === null) {
+      const s = d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
+      const fill = s / 3600 * 100;
+      const back = Math.max(0, 100 * (1 - s / RESET));
+      pct = Math.max(fill, back);
+    }
+    timeEl.style.setProperty("--p", pct + "%");
+  }, 50);
+
+  // ============ maze timer ============
+  function runMaze(ms) {
+    if (cleanup) cleanup();
+    const path = $('mazeFill');
+    path.classList.remove('run');
+    void path.getBoundingClientRect();            // restart the animation
+    path.style.setProperty('--dur', ms + 'ms');
+    path.classList.add('run');
+
+    const t1 = setTimeout(playSound, ms);         // sound when the maze finishes
+    const t2 = setTimeout(fadeToClock, ms + END_WAIT);
+    cleanup = () => { clearTimeout(t1); clearTimeout(t2); };
+  }
+
+  // ============ ball timer ============
+  const BALLS = 6;
+  const INTERVAL_MIN = 25;
+  const FULL_MS = INTERVAL_MIN * BALLS * 60 * 1000;   // 2.5 hours
+
+  const X0 = 60, X1 = 740, R = 25;
+  const GAP = (X1 - X0) / BALLS;
+  const REST_Y = 170 - 25 - R;
+  const FLOOR_Y = 340;
+  const OFFSET = 0;                                   // + rolls later, - rolls earlier
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const ballsG = $('balls'), bar = $('bar'), head = $('head'), startBall = $('startBall');
+  let balls = [], runId = 0, ran = false;
+
+  function make(parent, tag, attrs) {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+
+  function buildBalls() {
+    ballsG.innerHTML = '';
+    balls = [];
+    for (let i = 0; i < BALLS; i++) {
+      const cx = X0 + GAP * (i + 1) - OFFSET;
+      const pos = make(ballsG, 'g', { class: 'b', transform: `translate(${cx} ${REST_Y})` });
+      const x   = make(pos, 'g', { class: 'x' });
+      const c   = make(x, 'circle', { class: 'ball', r: R });
+      c.style.setProperty('--dy', (FLOOR_Y - REST_Y) + 'px');
+      // clicking a ball removes it: it never drops and never chimes
+      pos.addEventListener('click', () => {
+        if (!pos.classList.contains('dropped')) pos.classList.add('gone');
+      });
+      balls.push(pos);
+    }
+  }
+
+  function resetBall() {
+    buildBalls();
+    bar.setAttribute('x1', X0);
+    head.setAttribute('cx', X0);
+    head.style.opacity = 1;
+    bar.style.opacity = 1;
+  }
+
+  // ready state: everything in place, waiting for Start
+  function prepareBall() {
+    runId++;
+    resetBall();
+    ran = false;
+    startBall.classList.remove('hide');
+  }
+
+  function runBall(totalMs) {
+    if (cleanup) cleanup();
+    if (ran) resetBall();                              // replaying (e.g. the test button)
+    ran = true;
+    startBall.classList.add('hide');
+    const id = ++runId;
+    const t0 = performance.now();
+    let dropped = 0, endTimer;
+
+    cleanup = () => { runId++; clearTimeout(endTimer); };
+
+    (function tick(now) {
+      if (id !== runId) return;
+      const elapsed = Math.min(now - t0, totalMs);
+      const x = X0 + (X1 - X0) * elapsed / totalMs;
+      bar.setAttribute('x1', x);
+      head.setAttribute('cx', x);
+
+      while (dropped < Math.floor(elapsed / (totalMs / BALLS)) && dropped < BALLS) {
+        const b = balls[dropped++];
+        if (b.classList.contains('gone')) continue;    // removed ball: no drop, no chime
+        b.classList.add('dropped');
+        playSound();
+      }
+
+      if (elapsed < totalMs) requestAnimationFrame(tick);
+      else {
+        // fade the head AND the leftover bar cap together, so nothing black shows underneath
+        head.style.opacity = 0;
+        bar.style.opacity = 0;
+        endTimer = setTimeout(fadeToClock, END_WAIT);
+      }
+    })(t0);
+  }
+
+  buildBalls();
+</script>
+</body>
+</html>

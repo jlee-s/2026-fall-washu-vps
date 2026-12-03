@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer</title>
 <style>
   body {
     margin: 0;
@@ -9,54 +10,137 @@
     display: grid;
     place-items: center;
     align-content: center;
+    gap: 5vh;
     background: #1b3644;
   }
-  .lines {
-    min-width: (90vw, 800px);
-    max-height: 85vh; 
-    height: auto;
-    stroke-width: 50;
-     fill: none;
+  svg { width: min(92vw, 900px); height: auto; }
+  .ball { fill: #de4500; }
+
+  /* roll off to the left (x) while gravity pulls down (y), starting immediately */
+  .dropped .x    { animation: rollx .9s cubic-bezier(.3, .3, .6, 1) forwards; }
+  .dropped .ball { fill: #000; animation: fall .9s cubic-bezier(.4, 0, 1, .7) forwards; }
+  @keyframes rollx { from { transform: translateX(0); } to { transform: translateX(-60px); } }
+  @keyframes fall  { from { transform: translateY(0); } to { transform: translateY(var(--dy)); } }
+
+  #start {
+    font: 700 18px ui-rounded, system-ui, sans-serif;
+    padding: 14px 40px; border: 0; border-radius: 999px;
+    background: #F1B36C; color: #1b3644; cursor: pointer;
   }
-  .ball {
-    transform: translateY(-100px);
+
+  /* top-right menu */
+  #menu { position: fixed; top: 16px; right: 16px; font: 600 14px ui-rounded, system-ui, sans-serif; }
+  #menuBtn {
+    width: 40px; height: 40px; border: 1px solid #008aa1; border-radius: 12px;
+    background: #1b3644; color: #D9D9D9; font-size: 20px; cursor: pointer;
   }
-  #time {
-    font: 900 22vw ui-rounded;
-    background: linear-gradient(to right, #F1B36C var(--p), #000 var(--p));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  #menuList {
+    display: none; position: absolute; right: 0; top: 48px; white-space: nowrap;
+    padding: 6px; border-radius: 12px; background: #1b3644; border: 1px solid #008aa1;
   }
+  #menu.open #menuList { display: block; }
+  #test {
+    padding: 10px 14px; border: 0; border-radius: 8px;
+    background: none; color: #D9D9D9; font: inherit; cursor: pointer;
+  }
+  #test:hover { color: #F1B36C; }
 </style>
 </head>
 <body>
-<div class="lines">
-<svg width="725" height="50" viewBox="0 0 725 50" xmlns="http://w3.org">
-  <path d="M 25 25 L 700 25" 
-      stroke-linecap: round; 
-        stroke="#008aa1"  />
 
+<audio id="sound" src="timerSound.mp3"></audio>
 
-  <path d="M 25 25 L 700 25" 
-        stroke="#1b3644" 
-        pathLength="100" 
-        stroke-dasharray="100" 
-        stroke-dashoffset="100">
-    <animate attributeName="stroke-dashoffset" from="100" to="0" dur="60s" fill="freeze" />
-  </path>
-</svg>
+<div id="menu">
+  <button id="menuBtn" aria-label="Menu">⋯</button>
+  <div id="menuList"><button id="test">▶ Test animation</button></div>
 </div>
 
-<div class="ball">
-<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250" fill="none">
-  <circle cx="25" cy="25" r="25" fill="#D9D9D9"/>
+<svg viewBox="0 0 800 380">
+  <g id="balls"></g>
+  <line id="bar" x1="60" y1="170" x2="740" y2="170" stroke="#008aa1" stroke-width="50" stroke-linecap="round"/>
+  <circle id="head" cx="60" cy="170" r="25" fill="#de4500"/>
 </svg>
 
-
-
+<button id="start">Start</button>
 
 <script>
+  const BALLS = 6;
+  const INTERVAL_MIN = 25;                           // minutes between drops
+  const FULL_MS = INTERVAL_MIN * BALLS * 60 * 1000;  // 2.5 hours
+  const TEST_MS = 10 * 1000;
+
+  const X0 = 60, X1 = 740;
+  const GAP = (X1 - X0) / BALLS;
+  const R = 25;
+  const REST_Y = 170 - 25 - R;                       // ball sits on top of the bar
+  const FLOOR_Y = 340;
+
+  // The flat top of the bar ends at the head's center, so the ball starts
+  // rolling the moment the head's center passes under the ball's center.
+  // Positive = rolls later, negative = rolls earlier.
+  const OFFSET = 0;
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const ballsG = document.getElementById('balls');
+  const bar = document.getElementById('bar');
+  const head = document.getElementById('head');
+  const sound = document.getElementById('sound');
+  const startBtn = document.getElementById('start');
+  let balls = [], runId = 0;
+
+  function make(parent, tag, attrs) {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+
+  function build() {
+    ballsG.innerHTML = '';
+    balls = [];
+    for (let i = 0; i < BALLS; i++) {
+      const cx = X0 + GAP * (i + 1) - OFFSET;
+      const pos = make(ballsG, 'g', { transform: `translate(${cx} ${REST_Y})` });
+      const x   = make(pos, 'g', { class: 'x' });
+      const c   = make(x, 'circle', { class: 'ball', r: R });
+      c.style.setProperty('--dy', (FLOOR_Y - REST_Y) + 'px');
+      balls.push(pos);
+    }
+  }
+
+  function run(totalMs) {
+    const id = ++runId;                              // cancels any run in progress
+    build();
+    bar.setAttribute('x1', X0);
+    head.setAttribute('cx', X0);
+    startBtn.style.display = 'none';
+    const t0 = performance.now();
+    let dropped = 0;
+
+    (function tick(now) {
+      if (id !== runId) return;
+      const elapsed = Math.min(now - t0, totalMs);
+      const x = X0 + (X1 - X0) * elapsed / totalMs;
+      bar.setAttribute('x1', x);
+      head.setAttribute('cx', x);
+
+      while (dropped < Math.floor(elapsed / (totalMs / BALLS)) && dropped < BALLS) {
+        balls[dropped++].classList.add('dropped');
+        sound.currentTime = 0;
+        sound.play().catch(() => {});
+      }
+
+      if (elapsed < totalMs) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  build();
+  startBtn.onclick = () => run(FULL_MS);
+
+  const menu = document.getElementById('menu');
+  document.getElementById('menuBtn').onclick = (e) => { e.stopPropagation(); menu.classList.toggle('open'); };
+  document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.classList.remove('open'); });
+  document.getElementById('test').onclick = () => { menu.classList.remove('open'); run(TEST_MS); };
 </script>
 </body>
 </html>
